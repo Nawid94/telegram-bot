@@ -16,84 +16,110 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 log = logging.getLogger("divar-bot")
 
 # ==================================================================
-# ⚙️ تنظیمات فیلترها (اینجا را تغییر دهید)
+# ⚙️ تنظیمات فیلترها
 # ==================================================================
-SEARCH_MAX_PRICE_TOMAN = 1_600_000_000
-SEARCH_MIN_PRICE_TOMAN = 50_000_000
-SEARCH_MIN_PRODUCTION_YEAR = "1386"
+SEARCH_MAX_PRICE_TOMAN     = 1_500_000_000
+SEARCH_MIN_PRICE_TOMAN     = 750_000_000
+SEARCH_MIN_PRODUCTION_YEAR = "1390"
+SEARCH_MAX_USAGE_KM        = "200000"
 
-# ─── فیلترهای سمت سرور — دقیقاً مطابق payload واقعی دیوار ───
+# ─── فیلترهای سمت سرور ───
 SERVER_CATEGORY       = "light"
 SERVER_CHASSIS_STATUS = "both-healthy"
 SERVER_MOTOR_STATUS   = "healthy"
-SERVER_BODY_STATUS    = ["intact", "some-scratches"]
 SERVER_FUEL_TYPE      = ["benzine"]
+# ⚠️ body_status اگر نیاز داشتید، این خط را از کامنت خارج کنید 
+# SERVER_BODY_STATUS  = ["intact", "some-scratches"]
 
-# 🌆 شهرهای فعال — شهرهای یک استان (طبق payload واقعی)
+# ─── لیست برند/مدل‌ها  ───
+SERVER_BRAND_MODELS = [
+    "Audi", "Amg", "Arisan", "Ario", "Alfa Romeo", "Amico", "Avatr", "IM",
+    "Opel", "Eres", "SWM", "SKYWELL", "Smart", "Škoda", "Oldsmobile", "MG",
+    "MVM", "Oshan", "AVENTRA", "Iran Khodro", "Isuzu", "XPENG", "XTRIM",
+    "inroads", "infiniti", "Envoy", "Iveco", "BAIC", "Brilliance", "Besturn",
+    "Bestune", "Mercedes-Benz", "Borgward", "BAW", "BAC", "BMW", "BISU",
+    "BYD", "Buick", "PARS KHODRO", "Pazhan", "Proton", "Peugeot", "Porsche",
+    "Pontiac", "Paykan", "Tara", "Toyota", "Tiba", "Tigard", "Jetour", "JAC",
+    "Jaguar", "Joylong", "Gac", "JMC", "GAC Gonow", "Jeep", "Geely",
+    "Changan", "Changhe", "Chery", "Datsun", "Dacia", "Domy", "Dongfeng",
+    "Dayun", "Delica", "Dena", "Dodge", "Daewoo", "DS", "Dignity", "Deer",
+    "Runna", "Rayen", "Renault", "Rover", "Roewe", "Reera", "Rich", "Respect",
+    "Rigan", "Zamyad", "ZX_AUTO", "Zotye", "SsangYong", "Saipa", "Saina",
+    "Seat", "Samand", "Soueast", "Subaru", "Suzuki", "Citroen", "Sinogold",
+    "Shahin", "Cheval", "Chevrolet", "Farda", "Foton", "Ford", "Volkswagen",
+    "Fownix", "Fiat", "Fidelity", "Capra", "Quick", "KG Mobility", "Kia",
+    "KMC", "Gaz", "Great-Wall", "Qingling", "Lada", "Lamari", "LAMACO",
+    "Lexus", "Land Rover", "Landmark", "Lotus", "LUCANO", "Luxgen", "Luna",
+    "Leapmotor", "Lifan", "Mars", "Maserati", "Mazda", "Maxmotor", "Maxus",
+    "Mitsubishi", "MINI", "Nammi", "NETA", "Nissan", "Volvo", "IranKhodro Van",
+    "Faw", "Narvan", "Venucia", "Voyah", "VGV", "Hafei Lobo", "Hummer",
+    "Haval", "Haima", "Hanteng", "Honda", "Hongqi", "Hyosow", "Hyundai",
+    "Uaz", "Daihatsu", "Rollsroyce", "Sinad", "Chrysler", "Lamborghini",
+    "Hillman", "other",
+]
+
+# 🌆 شهرهای فعال
 TARGET_CITY_IDS = ["889"]
 
 # ==================================================================
 # 🌆 لیست منتخب شهرها (فقط جهت مراجعه — کامنت‌شده)
 # ------------------------------------------------------------------
-# CITY_IDS_REFERENCE = [
-#     "12", "824", "825", "1852", "1812", "1688", "1854", "708", "1841", "829", "1855",
-#     "1850", "864", "1686", "1844", "1847", "1689", "1809", "1814", "1851", "1839", "1835",
-#     "1684", "1810", "1849", "826", "1683", "1811", "861", "1813", "1845", "827", "860", "863",
-#     "1840", "1843", "1687", "1846", "746", "1690", "828", "1836", "1842", "1837", "1848", "862",
-#     "1853", "1815", "1834", "1969", "1983", "1994", "2000", "2004", "2007", "2011",
-# ]
+# CITY_IDS_REFERENCE = [ ... ]  # ← بدون تغییر
 # ==================================================================
 
+# ─── پارامترهای اختصاصی payload ───
+REQUEST_TRIGGER     = "REQUEST_TRIGGER_NORMAL"
+DIVAR_SEARCH_UID    = "35727c99-c4ca-42b7-8a96-16e00a4c9591"
+DIVAR_VIEWED_TOKENS = (
+    "H4sIAAAAAAAE/wTA4U6CUBwF8Bc6bTpr5sfkgve/pMQRSl/uDrRdExpTxw7j6fuJSWqXa4Ro9fC3fUC0"
+    "xel2P0K0IbtVJ4hWV247QrRiuV9OEK2bkyFAtFiedzNE+3IvTCFaXtrKIfK+jmNoIHo9vscA0dvTefMD0fL"
+    "JXyqIrrguXj8gWlf0ZQPRuuI9ixDTeJwZIPrFwa16iL4Iq0MLMXtbh30L0bdjMjUQvX26vEbkxu363+f/AQ"
+    "ClDqHW1wAAAA=="
+)
+DIVAR_SEARCH_HASH   = "96f0e0ee4789c334b8b37d8b5b4d45c9"
+DIVAR_FILTERS_HASH  = "lvDg7keJwzS4s32LW01FyQ=="
 
 # ------------------------------------------------------------------
-# Config
+# Config (env) 
 # ------------------------------------------------------------------
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
-REDIS_HOST = os.getenv("REDIS_HOST")
-REDIS_PORT = int(os.getenv("REDIS_PORT") or 6379)
-REDIS_USERNAME = os.getenv("REDIS_USERNAME") or "default"
-REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
+TELEGRAM_CHAT_ID   = os.getenv("TELEGRAM_CHAT_ID")
+REDIS_HOST         = os.getenv("REDIS_HOST")
+REDIS_PORT         = int(os.getenv("REDIS_PORT") or 6379)
+REDIS_USERNAME     = os.getenv("REDIS_USERNAME") or "default"
+REDIS_PASSWORD     = os.getenv("REDIS_PASSWORD")
 
 missing = [k for k, v in {
     "TELEGRAM_BOT_TOKEN": TELEGRAM_BOT_TOKEN,
-    "TELEGRAM_CHAT_ID": TELEGRAM_CHAT_ID,
-    "REDIS_HOST": REDIS_HOST,
-    "REDIS_PASSWORD": REDIS_PASSWORD,
+    "TELEGRAM_CHAT_ID":   TELEGRAM_CHAT_ID,
+    "REDIS_HOST":         REDIS_HOST,
+    "REDIS_PASSWORD":     REDIS_PASSWORD,
 }.items() if not v]
 if missing:
     log.error("Missing required env vars: %s", ", ".join(missing))
     sys.exit(1)
 
-DIVAR_API_URL = "https://api.divar.ir/v8/postlist/w/search"
+DIVAR_API_URL          = "https://api.divar.ir/v8/postlist/w/search"
 DIVAR_POST_DETAILS_URL = "https://api.divar.ir/v8/posts-v2/web/{token}"
-TELEGRAM_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+TELEGRAM_URL           = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
 MIN_POOL_SIZE_FOR_PRUNE = 20
 
-# ─── شناسهٔ سشن جستجوی دیوار (ثابت، بدون نیاز به env) ───
-DIVAR_SEARCH_UID = "5df7f4fd-5839-4108-accd-fda27178a0a5"
-
-# ─── پیشوند ثابت لینک آگهی دیوار ───
 DIVAR_AD_BASE_URL = "https://divar.ir/v/"
 
-# ─── تنظیمات غنی‌سازی ───
-ENRICH_TIMEOUT = 15
+ENRICH_TIMEOUT      = 15
 ENRICH_MAX_ATTEMPTS = 3
 ENRICH_SLEEP_BEFORE = 0.5
-ENRICH_SLEEP_AFTER = 0.5
+ENRICH_SLEEP_AFTER  = 0.5
 
 # ------------------------------------------------------------------
 # Redis
 # ------------------------------------------------------------------
 try:
     redis_client = redis.Redis(
-        host=REDIS_HOST,
-        port=REDIS_PORT,
-        username=REDIS_USERNAME,
-        password=REDIS_PASSWORD,
+        host=REDIS_HOST, port=REDIS_PORT,
+        username=REDIS_USERNAME, password=REDIS_PASSWORD,
         decode_responses=True,
-        socket_connect_timeout=10,
-        socket_timeout=10,
+        socket_connect_timeout=10, socket_timeout=10,
     )
     redis_client.ping()
 except Exception as e:
@@ -104,10 +130,9 @@ except Exception as e:
 # Helpers
 # ------------------------------------------------------------------
 PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
-ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
+ARABIC_DIGITS  = "٠١٢٣٤٥٦٧٨٩"
 
 def to_persian_digits(value):
-    """تبدیل ارقام لاتین به فارسی."""
     if value is None:
         return ""
     return str(value).translate(str.maketrans("0123456789", PERSIAN_DIGITS))
@@ -160,17 +185,15 @@ def send_telegram(text):
 
 
 def get_city(widget):
-    """نام شهر را از مسیر action.payload.web_info.city_persian استخراج می‌کند."""
     d = widget.get("data", {}) or {}
     web_info = (d.get("action") or {}).get("payload", {}).get("web_info", {}) or {}
     return web_info.get("city_persian") or ""
 
 
 # ==================================================================
-# 🔍 غنی‌سازی — درخواست جزئیات کامل آگهی
+# 🔍 غنی‌سازی
 # ==================================================================
 def fetch_ad_details(token):
-    """درخواست به API جزئیات آگهی (posts-v2). در صورت خطا None برمی‌گرداند."""
     url = DIVAR_POST_DETAILS_URL.format(token=token)
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
@@ -183,7 +206,6 @@ def fetch_ad_details(token):
             if r.status_code == 200:
                 return r.json()
             log.warning("Details HTTP %s on attempt %d for %s", r.status_code, attempt, token)
-            # 404 = آگهی حذف شده — دوباره تلاش نکن
             if r.status_code == 404:
                 return None
         except requests.RequestException as e:
@@ -194,7 +216,6 @@ def fetch_ad_details(token):
 
 
 def extract_details(raw):
-    """استخراج فیلدهای مفید از پاسخ posts-v2."""
     result = {
         "brand_model": "", "year": "", "price": "", "color": "",
         "mileage": "", "insurance": "", "description": "",
@@ -206,12 +227,11 @@ def extract_details(raw):
     seo = raw.get("seo") or {}
     schema = seo.get("post_seo_schema") or {}
 
-    # ─── فیلدهای پایه از schema ───
-    result["color"] = schema.get("color") or ""
-    result["price"] = str((schema.get("offers") or {}).get("price") or "")
-    result["mileage"] = str((schema.get("mileageFromOdometer") or {}).get("value") or "")
+    result["color"]       = schema.get("color") or ""
+    result["price"]       = str((schema.get("offers") or {}).get("price") or "")
+    result["mileage"]     = str((schema.get("mileageFromOdometer") or {}).get("value") or "")
     result["description"] = schema.get("description") or ""
-    result["image_url"] = schema.get("image") or ""
+    result["image_url"]   = schema.get("image") or ""
 
     brand_obj = schema.get("brand")
     if isinstance(brand_obj, dict):
@@ -219,23 +239,17 @@ def extract_details(raw):
     elif isinstance(brand_obj, str):
         result["brand_model"] = brand_obj
 
-    # ─── فیلدهای تکمیلی از sections ───
     for sec in raw.get("sections") or []:
         for w in sec.get("widgets") or []:
             wt = w.get("widget_type")
-            d = w.get("data") or {}
-
+            d  = w.get("data") or {}
             if wt == "GROUP_INFO_ROW":
                 for item in d.get("items") or []:
                     t = (item.get("title") or "").strip()
                     v = item.get("value")
                     if "سال تولید" in t:
                         v_str = str(v) if v is not None else ""
-                        if " - " in v_str:
-                            result["year"] = v_str.split(" - ")[0].strip()
-                        else:
-                            result["year"] = v_str.strip()
-
+                        result["year"] = v_str.split(" - ")[0].strip() if " - " in v_str else v_str.strip()
             elif wt == "UNEXPANDABLE_ROW":
                 t = (d.get("title") or "").strip()
                 v = str(d.get("value") or "")
@@ -243,7 +257,6 @@ def extract_details(raw):
                     result["brand_model"] = v
                 elif "بیمه" in t and v:
                     result["insurance"] = v
-
             elif wt == "IMAGE_CAROUSEL":
                 result["image_count"] = len(d.get("items") or [])
 
@@ -254,140 +267,123 @@ def extract_details(raw):
 # 📨 ساخت پیام
 # ==================================================================
 def format_message(widget, details=None):
-    """پیام تلگرام را می‌سازد — با اطلاعات غنی‌شده اگر details موجود باشد."""
-    d = widget.get("data", {}) or {}
-    title = html.escape(d.get("title") or "")
+    d        = widget.get("data", {}) or {}
+    title    = html.escape(d.get("title") or "")
     red_text = html.escape(d.get("red_text") or "")
-    city = html.escape(get_city(widget))
-    token = d.get("token", "")
-    ad_url = f"{DIVAR_AD_BASE_URL}{token}" if token else ""
+    city     = html.escape(get_city(widget))
+    token    = d.get("token", "")
+    ad_url   = f"{DIVAR_AD_BASE_URL}{token}" if token else ""
 
     if not details:
-        # ─── Fallback: پیام ساده از widget ───
-        middle = html.escape(d.get("middle_description_text") or "")
-        top = html.escape(d.get("top_description_text") or "")
-        image_url = d.get("image_url", "")
+        middle      = html.escape(d.get("middle_description_text") or "")
+        top         = html.escape(d.get("top_description_text") or "")
+        image_url   = d.get("image_url", "")
         image_count = d.get("image_count", "0")
 
         parts = [f"<b>{title}</b>"]
-        if middle:
-            parts.append(f"<b>{middle}</b>")
+        if middle: parts.append(f"<b>{middle}</b>")
         parts.append("")
-        if top:
-            parts.append(f"کارکرد {top}")
-        if city:
-            parts.append(f"شهر {city}")
+        if top:  parts.append(f"کارکرد {top}")
+        if city: parts.append(f"شهر {city}")
         parts.append("")
-        if ad_url:
-            parts.append(f'<a href="{ad_url}">لینک مشاهده آگهی</a>')
-        if image_url:
-            parts.append(f'<a href="{image_url}">   </a>')
+        if ad_url:    parts.append(f'<a href="{ad_url}">لینک مشاهده آگهی</a>')
+        if image_url: parts.append(f'<a href="{image_url}">   </a>')
         parts.append(f"تعداد تصاویر {image_count} عدد")
         return "\n".join(parts)
 
-    # ─── پیام کامل از details ───
     brand_model = html.escape(details.get("brand_model") or "")
-    year = details.get("year") or ""
-    price = details.get("price") or ""
-    color = html.escape(details.get("color") or "")
-    mileage = details.get("mileage") or ""
-    insurance = html.escape(details.get("insurance") or "")
+    year        = details.get("year") or ""
+    price       = details.get("price") or ""
+    color       = html.escape(details.get("color") or "")
+    mileage     = details.get("mileage") or ""
+    insurance   = html.escape(details.get("insurance") or "")
     description = html.escape(details.get("description") or "")
-    image_url = details.get("image_url") or ""
+    image_url   = details.get("image_url") or ""
     image_count = details.get("image_count") or 0
 
-    parts = [f"<b>{title}</b>"]
-    parts.append("")
-    # خط سوم: برند و مدل - سال
+    parts = [f"<b>{title}</b>", ""]
     brand_line_parts = []
-    if brand_model:
-        brand_line_parts.append(brand_model)
-    if year:
-        brand_line_parts.append(f"مدل {to_persian_digits(year)}")
-    if brand_line_parts:
-        parts.append(f"<b>{' - '.join(brand_line_parts)}</b>")
+    if brand_model: brand_line_parts.append(brand_model)
+    if year:        brand_line_parts.append(f"مدل {to_persian_digits(year)}")
+    if brand_line_parts: parts.append(f"<b>{' - '.join(brand_line_parts)}</b>")
 
     if price:
-        try:
-            parts.append(f"قیمت {to_persian_digits(f'{int(price):,}')} تومان")
-        except ValueError:
-            parts.append(f"قیمت {price}")
+        try:    parts.append(f"قیمت {to_persian_digits(f'{int(price):,}')} تومان")
+        except ValueError: parts.append(f"قیمت {price}")
 
-    if color:
-        parts.append(f"رنگ {color}")
-
+    if color: parts.append(f"رنگ {color}")
     if mileage:
-        try:
-            parts.append(f"کارکرد {to_persian_digits(f'{int(mileage):,}')} کیلومتر")
-        except ValueError:
-            parts.append(f"کارکرد {mileage}")
-
-    if insurance:
-        parts.append(f"بیمه {insurance}")
-
-    if red_text:
-        parts.append(red_text)
-
-    if city:
-        parts.append(f"شهر {city}")
+        try:    parts.append(f"کارکرد {to_persian_digits(f'{int(mileage):,}')} کیلومتر")
+        except ValueError: parts.append(f"کارکرد {mileage}")
+    if insurance: parts.append(f"بیمه {insurance}")
+    if red_text:  parts.append(red_text)
+    if city:      parts.append(f"شهر {city}")
 
     parts.append("")
-
     if description:
         parts.append(description)
         parts.append("")
 
-    if ad_url:
-        parts.append(f'<a href="{ad_url}">لینک مشاهده آگهی</a>')
-    if image_url:
-        parts.append(f'<a href="{image_url}">   </a>')
-    if image_count:
-        parts.append(f"تعداد تصاویر {to_persian_digits(image_count)} عدد")
-
+    if ad_url:    parts.append(f'<a href="{ad_url}">لینک مشاهده آگهی</a>')
+    if image_url: parts.append(f'<a href="{image_url}">   </a>')
+    if image_count: parts.append(f"تعداد تصاویر {to_persian_digits(image_count)} عدد")
     return "\n".join(parts)
 
 
 # ==================================================================
-# 🔧 فیلترهای سمت سرور — دقیقاً مطابق payload واقعی دیوار
+# 🔧 ساخت payload
 # ==================================================================
-def build_search_request():
-    price_inner = {"maximum": str(SEARCH_MAX_PRICE_TOMAN)}
-    if SEARCH_MIN_PRICE_TOMAN is not None and SEARCH_MIN_PRICE_TOMAN > 0:
-        price_inner["minimum"] = str(SEARCH_MIN_PRICE_TOMAN)
+def _utc_iso_now_ns():
+    """timestamp با دقت نانوثانیه و پسوند Z — مطابق ساختار هدف."""
+    now = datetime.utcnow()
+    return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond:06d}000Z"
 
-    # تکرار داخل value — دقیقاً مطابق فرمت واقعی دیوار
-    price_filter = dict(price_inner)
-    price_filter["value"] = dict(price_inner)
+
+def _range_with_value(min_v=None, max_v=None):
+    inner = {}
+    if min_v is not None: inner["minimum"] = str(min_v)
+    if max_v is not None: inner["maximum"] = str(max_v)
+    inner["value"] = dict(inner)
+    return {"number_range": inner}
+
+
+def build_search_request():
+    data_filters = {
+        "motor_status":   {"str": {"value": SERVER_MOTOR_STATUS}},
+        "price":          _range_with_value(SEARCH_MIN_PRICE_TOMAN, SEARCH_MAX_PRICE_TOMAN),
+        "usage":          _range_with_value(None, SEARCH_MAX_USAGE_KM),
+        "category":       {"str": {"value": SERVER_CATEGORY}},
+        "production-year": _range_with_value(SEARCH_MIN_PRODUCTION_YEAR, None),
+        "brand_model":    {"repeated_string": {"value": SERVER_BRAND_MODELS}},
+        "fuel_type":      {"repeated_string": {"value": SERVER_FUEL_TYPE}},
+        "chassis_status": {"str": {"value": SERVER_CHASSIS_STATUS}},
+    }
+    # اگر body_status را می‌خواهید، این خط را فعال کنید:
+    # data_filters["body_status"] = {"repeated_string": {"value": SERVER_BODY_STATUS}}
 
     return {
+        "request_trigger": REQUEST_TRIGGER,
         "source_view": "FILTER",
-        "city_ids": TARGET_CITY_IDS,
         "pagination_data": {
             "@type": "type.googleapis.com/post_list.PaginationData",
             "last_post_date": None,
             "page": 1,
             "layer_page": 1,
             "search_uid": DIVAR_SEARCH_UID,
+            "cumulative_widgets_count": 0,
+            "viewed_tokens": DIVAR_VIEWED_TOKENS,
+            "search_bookmark_info": {
+                "search_hash":   DIVAR_SEARCH_HASH,
+                "bookmark_state": {},
+                "alert_state":    {},
+            },
+            "first_page_viewed_at": _utc_iso_now_ns(),
+            "filters_hash": DIVAR_FILTERS_HASH,
         },
         "disable_recommendation": False,
         "map_state": {"camera_info": {"bbox": {}}},
         "search_data": {
-            "form_data": {
-                "data": {
-                    "category":       {"str": {"value": SERVER_CATEGORY}},
-                    "chassis_status": {"str": {"value": SERVER_CHASSIS_STATUS}},
-                    "motor_status":   {"str": {"value": SERVER_MOTOR_STATUS}},
-                    "body_status":    {"repeated_string": {"value": SERVER_BODY_STATUS}},
-                    "fuel_type":      {"repeated_string": {"value": SERVER_FUEL_TYPE}},
-                    "price":          {"number_range": price_filter},
-                    "production-year": {
-                        "number_range": {
-                            "minimum": SEARCH_MIN_PRODUCTION_YEAR,
-                            "value": {"minimum": SEARCH_MIN_PRODUCTION_YEAR},
-                        }
-                    },
-                }
-            },
+            "form_data": {"data": data_filters},
             "server_payload": {
                 "@type": "type.googleapis.com/widgets.SearchData.ServerPayload",
                 "additional_form_data": {
@@ -395,16 +391,26 @@ def build_search_request():
                 },
             },
         },
+        "city_ids": TARGET_CITY_IDS,
         "user_selected_location": {
             "places": [{"place_id": cid} for cid in TARGET_CITY_IDS]
         },
         "previous_user_selected_location": {"places": []},
     }
+
+
+def _advance_pagination(req, new_last, widgets_count):
+    """به‌روزرسانی فیلدهای صفحه‌بندی مطابق ساختار جدید."""
+    req["pagination_data"]["last_post_date"]            = new_last
+    req["pagination_data"]["page"]                     += 1
+    req["pagination_data"]["layer_page"]               += 1
+    req["pagination_data"]["cumulative_widgets_count"] += widgets_count
+
+
 # ==================================================================
-
-
+# 🚀 bootstrap — pagination تغییر کرده
+# ==================================================================
 def bootstrap_tokens():
-    """پُرکردن اولیهٔ Redis با توکن‌های ۵۰ روز اخیر (بدون ارسال پیام)."""
     log.info("Redis empty — bootstrapping tokens for last 50 days")
     req = build_search_request()
 
@@ -419,7 +425,7 @@ def bootstrap_tokens():
         log.error("No initial last_post_date — aborting bootstrap")
         return []
 
-    last_dt = datetime.strptime(last_date, "%Y-%m-%dT%H:%M:%S.%fZ")
+    last_dt   = datetime.strptime(last_date, "%Y-%m-%dT%H:%M:%S.%fZ")
     date_limit = (last_dt - timedelta(days=50)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
     tokens = set()
@@ -430,6 +436,7 @@ def bootstrap_tokens():
             log.error("Bootstrap page request failed: %s", e)
             break
         data = resp.json()
+        widgets = data.get("list_widgets") or []
         tokens.update(
             data.get("action_log", {})
                 .get("server_side_info", {})
@@ -441,8 +448,7 @@ def bootstrap_tokens():
         if new_last and new_last < date_limit:
             break
         if has_next and new_last:
-            req["pagination_data"]["last_post_date"] = new_last
-            req["pagination_data"]["page"] += 1
+            _advance_pagination(req, new_last, len(widgets))
         else:
             break
 
@@ -450,6 +456,9 @@ def bootstrap_tokens():
     return list(tokens)
 
 
+# ==================================================================
+# 🚀 run — pagination تغییر کرده
+# ==================================================================
 def run():
     old_pool = set(load_tokens())
 
@@ -471,14 +480,14 @@ def run():
     if not first_date:
         log.error("No first_post_date — aborting")
         return
-    first_dt = datetime.strptime(first_date, "%Y-%m-%dT%H:%M:%S.%fZ")
+    first_dt   = datetime.strptime(first_date, "%Y-%m-%dT%H:%M:%S.%fZ")
     date_limit = (first_dt - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
-    current_pool = set()
-    new_tokens = []
-    sent_count = 0
+    current_pool   = set()
+    new_tokens     = []
+    sent_count     = 0
     enriched_count = 0
-    page = 0
+    page           = 0
     search_completed = False
 
     while True:
@@ -489,7 +498,7 @@ def run():
             log.error("Page %d request failed: %s", page, e)
             break
 
-        data = resp.json()
+        data    = resp.json()
         widgets = data.get("list_widgets") or []
 
         for widget in widgets:
@@ -504,13 +513,11 @@ def run():
 
             new_tokens.append(token)
 
-            # ⛔ اگر کلمه «حواله» در عنوان آگهی باشد، به تلگرام ارسال نشود
             title_raw = (widget.get("data") or {}).get("title") or ""
             if "حواله" in title_raw:
                 log.info("Skipped Telegram send (title contains 'حواله'): %s", token)
                 continue
 
-            # 🔍 غنی‌سازی: درخواست جزئیات کامل آگهی
             time.sleep(ENRICH_SLEEP_BEFORE)
             raw_details = fetch_ad_details(token)
             details = None
@@ -534,8 +541,7 @@ def run():
             search_completed = True
             break
         if has_next and new_last:
-            req["pagination_data"]["last_post_date"] = new_last
-            req["pagination_data"]["page"] += 1
+            _advance_pagination(req, new_last, len(widgets))
         else:
             search_completed = True
             break
@@ -545,11 +551,8 @@ def run():
         final_pool = current_pool
         log.info(
             "Prune OK — old=%d, current=%d, intersection=%d, removed=%d, final=%d",
-            len(old_pool),
-            len(current_pool),
-            len(pruned_intersection),
-            len(old_pool) - len(pruned_intersection),
-            len(final_pool),
+            len(old_pool), len(current_pool), len(pruned_intersection),
+            len(old_pool) - len(pruned_intersection), len(final_pool),
         )
     else:
         final_pool = old_pool | set(new_tokens)

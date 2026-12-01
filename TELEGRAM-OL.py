@@ -28,7 +28,7 @@ log = logging.getLogger("divar-bot")
 #          call the Telegram API.
 # True  -> "normal"   : enrich newly discovered tokens and deliver.
 # ==================================================================
-SEND_TELEGRAM_MESSAGES = False
+SEND_TELEGRAM_MESSAGES = True
 
 
 # ==================================================================

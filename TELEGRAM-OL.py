@@ -16,22 +16,37 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 log = logging.getLogger("divar-bot")
 
 # ==================================================================
-# ⚙️ تنظیمات فیلترها
+# TELEGRAM SEND CONTROL
+# ------------------------------------------------------------------
+# Two-step workflow (as requested):
+#
+#   STEP 1 (seed run):   SEND_TELEGRAM_MESSAGES = False
+#       Runs the full search with the new broader filters, populates
+#       the Redis token DB with all newly-matched ads, but sends NO
+#       Telegram messages. Run this ONCE manually.
+#
+#   STEP 2 (normal run): SEND_TELEGRAM_MESSAGES = True
+#       Restores normal daily operation. Because the seed run already
+#       inserted every currently-matching ad into the pool, only ads
+#       posted after the seed run will trigger Telegram messages.
 # ==================================================================
-SEARCH_MAX_PRICE_TOMAN     = 1_500_000_000
-SEARCH_MIN_PRICE_TOMAN     = 750_000_000
-SEARCH_MIN_PRODUCTION_YEAR = "1390"
-SEARCH_MAX_USAGE_KM        = "200000"
+SEND_TELEGRAM_MESSAGES = False  # <-- Set to True after the seed run
 
-# ─── فیلترهای سمت سرور ───
+# ==================================================================
+# FILTER SETTINGS — matched to the provided JSON search request
+# ==================================================================
+SEARCH_MAX_PRICE_TOMAN     = 2_000_000_000
+SEARCH_MIN_PRICE_TOMAN     = 500_000_000
+SEARCH_MIN_PRODUCTION_YEAR = "1390"
+
+# Server-side filters
 SERVER_CATEGORY       = "light"
 SERVER_CHASSIS_STATUS = "both-healthy"
 SERVER_MOTOR_STATUS   = "healthy"
 SERVER_FUEL_TYPE      = ["benzine"]
-# ⚠️ body_status اگر نیاز داشتید، این خط را از کامنت خارج کنید 
-# SERVER_BODY_STATUS  = ["intact", "some-scratches"]
+SERVER_BODY_STATUS    = ["intact", "some-scratches"]
 
-# ─── لیست برند/مدل‌ها  ───
+# Brand / model list (exactly as in the provided JSON)
 SERVER_BRAND_MODELS = [
     "Audi", "Amg", "Arisan", "Ario", "Alfa Romeo", "Amico", "Avatr", "IM",
     "Opel", "Eres", "SWM", "SKYWELL", "Smart", "Škoda", "Oldsmobile", "MG",
@@ -39,48 +54,45 @@ SERVER_BRAND_MODELS = [
     "inroads", "infiniti", "Envoy", "Iveco", "BAIC", "Brilliance", "Besturn",
     "Bestune", "Mercedes-Benz", "Borgward", "BAW", "BAC", "BMW", "BISU",
     "BYD", "Buick", "PARS KHODRO", "Pazhan", "Proton", "Peugeot", "Porsche",
-    "Pontiac", "Paykan", "Tara", "Toyota", "Tiba", "Tigard", "Jetour", "JAC",
+    "Pontiac", "Paykan", "Tara", "Toyota", "Tigard", "Jetour", "JAC",
     "Jaguar", "Joylong", "Gac", "JMC", "GAC Gonow", "Jeep", "Geely",
     "Changan", "Changhe", "Chery", "Datsun", "Dacia", "Domy", "Dongfeng",
-    "Dayun", "Delica", "Dena", "Dodge", "Daewoo", "DS", "Dignity", "Deer",
-    "Runna", "Rayen", "Renault", "Rover", "Roewe", "Reera", "Rich", "Respect",
-    "Rigan", "Zamyad", "ZX_AUTO", "Zotye", "SsangYong", "Saipa", "Saina",
-    "Seat", "Samand", "Soueast", "Subaru", "Suzuki", "Citroen", "Sinogold",
-    "Shahin", "Cheval", "Chevrolet", "Farda", "Foton", "Ford", "Volkswagen",
-    "Fownix", "Fiat", "Fidelity", "Capra", "Quick", "KG Mobility", "Kia",
-    "KMC", "Gaz", "Great-Wall", "Qingling", "Lada", "Lamari", "LAMACO",
-    "Lexus", "Land Rover", "Landmark", "Lotus", "LUCANO", "Luxgen", "Luna",
+    "Dayun", "Daihatsu", "Delica", "Dena", "Dodge", "Daewoo", "DS",
+    "Dignity", "Deer", "Runna", "Rayen", "Renault", "Rollsroyce", "Rover",
+    "Roewe", "Reera", "Rich", "Respect", "Rigan", "Zamyad", "ZX_AUTO",
+    "Zotye", "SsangYong", "Saipa", "Seat", "Samand", "Soueast", "Subaru",
+    "Suzuki", "Citroen", "Sinad", "Sinogold", "Shahin", "Cheval", "Chevrolet",
+    "Farda", "Foton", "Ford", "Volkswagen", "Fownix", "Fiat", "Fidelity",
+    "Capra", "Chrysler", "KG Mobility", "Kia", "KMC", "Gaz", "Great-Wall",
+    "Qingling", "Lada", "Lamari", "LAMACO", "Lamborghini", "Lexus",
+    "Land Rover", "Landmark", "Lotus", "LUCANO", "Luxgen", "Luna",
     "Leapmotor", "Lifan", "Mars", "Maserati", "Mazda", "Maxmotor", "Maxus",
-    "Mitsubishi", "MINI", "Nammi", "NETA", "Nissan", "Volvo", "IranKhodro Van",
-    "Faw", "Narvan", "Venucia", "Voyah", "VGV", "Hafei Lobo", "Hummer",
-    "Haval", "Haima", "Hanteng", "Honda", "Hongqi", "Hyosow", "Hyundai",
-    "Uaz", "Daihatsu", "Rollsroyce", "Sinad", "Chrysler", "Lamborghini",
-    "Hillman", "other",
+    "Mitsubishi", "MINI", "Nammi", "NETA", "Nissan", "Volvo",
+    "IranKhodro Van", "Faw", "Narvan", "Venucia", "Voyah", "VGV",
+    "Hafei Lobo", "Hummer", "Haval", "Haima", "Hanteng", "Honda", "Hongqi",
+    "Hillman", "Hyosow", "Hyundai", "Uaz", "other",
 ]
 
-# 🌆 شهرهای فعال
+# Active city IDs
 TARGET_CITY_IDS = ["889"]
 
-# ==================================================================
-# 🌆 لیست منتخب شهرها (فقط جهت مراجعه — کامنت‌شده)
 # ------------------------------------------------------------------
-# CITY_IDS_REFERENCE = [ ... ]  # ← بدون تغییر
-# ==================================================================
-
-# ─── پارامترهای اختصاصی payload ───
+# Payload-specific parameters — matched to the provided JSON
+# ------------------------------------------------------------------
 REQUEST_TRIGGER     = "REQUEST_TRIGGER_NORMAL"
-DIVAR_SEARCH_UID    = "35727c99-c4ca-42b7-8a96-16e00a4c9591"
+DIVAR_SEARCH_UID    = "cac534ae-b21f-4bb2-9702-c292bf476c62"
 DIVAR_VIEWED_TOKENS = (
-    "H4sIAAAAAAAE/wTA4U6CUBwF8Bc6bTpr5sfkgve/pMQRSl/uDrRdExpTxw7j6fuJSWqXa4Ro9fC3fUC0"
-    "xel2P0K0IbtVJ4hWV247QrRiuV9OEK2bkyFAtFiedzNE+3IvTCFaXtrKIfK+jmNoIHo9vscA0dvTefMD0fL"
-    "JXyqIrrguXj8gWlf0ZQPRuuI9ixDTeJwZIPrFwa16iL4Iq0MLMXtbh30L0bdjMjUQvX26vEbkxu363+f/AQ"
-    "ClDqHW1wAAAA=="
+    "H4sIAAAAAAAE/wDXACj/Z2E0ZllZQ3Usd2FQVWlZaU0sd2FQSVNFbFIsd2FOY0tkUkgs"
+    "d2FQOEIxT3Asd2FLa1d0TWcsd2FGRTI3TTUsd2FQWXhJRmosd2FQTVJPZlosd2FQ"
+    "TWdGNGcsd2FKSV8ydV8sd2FPd19VMHEsZ2F5X3VwcEwsd2FPTVBfQkgsd2FPY1Az"
+    "MWksd2FPRVA5ZjAsd2FPRWZqNVEsZ2E3cmd3bHMsd2E0RFhKd3Isd2FPMC0xZlUs"
+    "d2FPb09QN04sd2FPVS0wMVosd2FPSXU0Mzcsd2FPa05hQi0DAOx4E9TXAAAA"
 )
-DIVAR_SEARCH_HASH   = "96f0e0ee4789c334b8b37d8b5b4d45c9"
-DIVAR_FILTERS_HASH  = "lvDg7keJwzS4s32LW01FyQ=="
+DIVAR_SEARCH_HASH   = "9cb600072dee89bce098e8fdd36a176e"
+DIVAR_FILTERS_HASH  = "nLYABy3uibzgmOj902oXbg=="
 
 # ------------------------------------------------------------------
-# Config (env) 
+# Config (env)
 # ------------------------------------------------------------------
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID   = os.getenv("TELEGRAM_CHAT_ID")
@@ -131,6 +143,7 @@ except Exception as e:
 # ------------------------------------------------------------------
 PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
 ARABIC_DIGITS  = "٠١٢٣٤٥٦٧٨٩"
+
 
 def to_persian_digits(value):
     if value is None:
@@ -191,7 +204,7 @@ def get_city(widget):
 
 
 # ==================================================================
-# 🔍 غنی‌سازی
+# Enrichment
 # ==================================================================
 def fetch_ad_details(token):
     url = DIVAR_POST_DETAILS_URL.format(token=token)
@@ -264,7 +277,7 @@ def extract_details(raw):
 
 
 # ==================================================================
-# 📨 ساخت پیام
+# Message formatting
 # ==================================================================
 def format_message(widget, details=None):
     d        = widget.get("data", {}) or {}
@@ -331,10 +344,9 @@ def format_message(widget, details=None):
 
 
 # ==================================================================
-# 🔧 ساخت payload
+# Payload building
 # ==================================================================
 def _utc_iso_now_ns():
-    """timestamp با دقت نانوثانیه و پسوند Z — مطابق ساختار هدف."""
     now = datetime.utcnow()
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond:06d}000Z"
 
@@ -349,17 +361,15 @@ def _range_with_value(min_v=None, max_v=None):
 
 def build_search_request():
     data_filters = {
-        "motor_status":   {"str": {"value": SERVER_MOTOR_STATUS}},
-        "price":          _range_with_value(SEARCH_MIN_PRICE_TOMAN, SEARCH_MAX_PRICE_TOMAN),
-        "usage":          _range_with_value(None, SEARCH_MAX_USAGE_KM),
-        "category":       {"str": {"value": SERVER_CATEGORY}},
+        "category":        {"str": {"value": SERVER_CATEGORY}},
         "production-year": _range_with_value(SEARCH_MIN_PRODUCTION_YEAR, None),
-        "brand_model":    {"repeated_string": {"value": SERVER_BRAND_MODELS}},
-        "fuel_type":      {"repeated_string": {"value": SERVER_FUEL_TYPE}},
-        "chassis_status": {"str": {"value": SERVER_CHASSIS_STATUS}},
+        "brand_model":     {"repeated_string": {"value": SERVER_BRAND_MODELS}},
+        "fuel_type":       {"repeated_string": {"value": SERVER_FUEL_TYPE}},
+        "price":           _range_with_value(SEARCH_MIN_PRICE_TOMAN, SEARCH_MAX_PRICE_TOMAN),
+        "body_status":     {"repeated_string": {"value": SERVER_BODY_STATUS}},
+        "chassis_status":  {"str": {"value": SERVER_CHASSIS_STATUS}},
+        "motor_status":    {"str": {"value": SERVER_MOTOR_STATUS}},
     }
-    # اگر body_status را می‌خواهید، این خط را فعال کنید:
-    # data_filters["body_status"] = {"repeated_string": {"value": SERVER_BODY_STATUS}}
 
     return {
         "request_trigger": REQUEST_TRIGGER,
@@ -400,7 +410,6 @@ def build_search_request():
 
 
 def _advance_pagination(req, new_last, widgets_count):
-    """به‌روزرسانی فیلدهای صفحه‌بندی مطابق ساختار جدید."""
     req["pagination_data"]["last_post_date"]            = new_last
     req["pagination_data"]["page"]                     += 1
     req["pagination_data"]["layer_page"]               += 1
@@ -408,7 +417,7 @@ def _advance_pagination(req, new_last, widgets_count):
 
 
 # ==================================================================
-# 🚀 bootstrap — pagination تغییر کرده
+# Bootstrap (only runs when Redis token pool is empty)
 # ==================================================================
 def bootstrap_tokens():
     log.info("Redis empty — bootstrapping tokens for last 50 days")
@@ -457,7 +466,7 @@ def bootstrap_tokens():
 
 
 # ==================================================================
-# 🚀 run — pagination تغییر کرده
+# Main run
 # ==================================================================
 def run():
     old_pool = set(load_tokens())
@@ -467,6 +476,10 @@ def run():
         save_tokens(boot)
         log.info("Bootstrap complete (%d tokens). Exiting without sending messages.", len(boot))
         return
+
+    run_mode = "NORMAL (Telegram enabled)" if SEND_TELEGRAM_MESSAGES else "SEED (no Telegram, DB update only)"
+    log.info("Run mode: %s", run_mode)
+    log.info("Old pool size: %d tokens", len(old_pool))
 
     req = build_search_request()
 
@@ -513,23 +526,35 @@ def run():
 
             new_tokens.append(token)
 
-            title_raw = (widget.get("data") or {}).get("title") or ""
-            if "حواله" in title_raw:
-                log.info("Skipped Telegram send (title contains 'حواله'): %s", token)
-                continue
+            # ═══════════════════════════════════════════════════════════════
+            # TELEGRAM SEND SECTION — controlled by SEND_TELEGRAM_MESSAGES
+            # ───────────────────────────────────────────────────────────────
+            # When SEND_TELEGRAM_MESSAGES = False (seed run):
+            #   - tokens are still collected into new_tokens and saved to Redis
+            #   - enrichment and Telegram sending are BOTH skipped
+            #   - sent_count and enriched_count stay at 0
+            #
+            # When SEND_TELEGRAM_MESSAGES = True (normal run):
+            #   - full enrichment + Telegram delivery is executed
+            # ═══════════════════════════════════════════════════════════════
+            if SEND_TELEGRAM_MESSAGES:
+                title_raw = (widget.get("data") or {}).get("title") or ""
+                if "حواله" in title_raw:
+                    log.info("Skipped Telegram send (title contains 'حواله'): %s", token)
+                else:
+                    time.sleep(ENRICH_SLEEP_BEFORE)
+                    raw_details = fetch_ad_details(token)
+                    details = None
+                    if raw_details:
+                        details = extract_details(raw_details)
+                        enriched_count += 1
+                    else:
+                        log.warning("Enrichment failed, sending basic message: %s", token)
 
-            time.sleep(ENRICH_SLEEP_BEFORE)
-            raw_details = fetch_ad_details(token)
-            details = None
-            if raw_details:
-                details = extract_details(raw_details)
-                enriched_count += 1
-            else:
-                log.warning("Enrichment failed, sending basic message: %s", token)
-
-            if send_telegram(format_message(widget, details)):
-                sent_count += 1
-            time.sleep(1)
+                    if send_telegram(format_message(widget, details)):
+                        sent_count += 1
+                    time.sleep(1)
+            # ═══════════════════════════════════════════════════════════════
 
             if len(new_tokens) % 10 == 0:
                 save_tokens(list(old_pool | set(new_tokens)))
@@ -563,8 +588,9 @@ def run():
 
     save_tokens(list(final_pool))
     log.info(
-        "Run complete. Sent %d new ads (%d enriched). Memory: %d tokens.",
-        sent_count, enriched_count, len(final_pool),
+        "Run complete. Mode=%s. Newly discovered: %d tokens. Sent: %d ads (%d enriched). Pool: %d tokens.",
+        "NORMAL" if SEND_TELEGRAM_MESSAGES else "SEED",
+        len(new_tokens), sent_count, enriched_count, len(final_pool),
     )
 
 
